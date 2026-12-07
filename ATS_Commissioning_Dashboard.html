@@ -32,9 +32,12 @@
         }
 
         header img {
-            max-width: 250px;
+            height: 56px;
+            width: auto;
             margin-bottom: 15px;
-            filter: brightness(0) invert(1);
+            background: #fff;
+            border-radius: 10px;
+            padding: 6px 12px;
         }
 
         header h1 {
@@ -526,8 +529,9 @@
 <body>
     <div class="container">
         <header>
-            <img src="https://www.curtispowersolutions.com/hs-fs/hubfs/images/CPS%20Images/Curtis%20Power%20Solutions%20(Rev).png" alt="Curtis Power Solutions">
-            <h1>ATS Commissioning Tracker</h1>
+            <img src="curtis_logo.png" alt="Curtis Power Solutions">
+            <a href="index.html" style="display:block;font-size:13px;color:#8da0b3;text-decoration:none;margin-bottom:6px">&larr; All buildings</a>
+            <h1>CB3 ATS Commissioning Tracker</h1>
             <p>TeraWulf Lake Mariner Data Center</p>
         </header>
 
@@ -981,6 +985,7 @@
         window.onload = function() {
             if (RECORDS.length > 0) {
                 for (var i = 0; i < RECORDS.length; i++) {
+                    if (String(RECORDS[i].LocationID || '').indexOf('ATS-BUS') === 0) continue; // CB4 rows live on CB4_Dashboard.html
                     allRecords.push(normalize(RECORDS[i]));
                 }
                 render();

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CB4 ATS Commissioning | TeraWulf Lake Mariner</title>
+<style>
+  :root{
+    --bg:#0f1720; --panel:#17212c; --panel2:#1e2a37; --line:#2a3846;
+    --text:#e8eef4; --muted:#8da0b3; --done:#22c55e; --l3:#f59e0b; --l4:#a855f7;
+    --none:#334252; --red:#ef4444; --accent:#e31b23; --blue:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:3px solid var(--accent);background:#0b1118}
+  header h1{margin:0;font-size:20px;letter-spacing:.3px}
+  header .sub{color:var(--muted);font-size:13px}
+  .stamp{color:var(--muted);font-size:12px;text-align:right}
+  .stamp b{color:var(--text)}
+  main{padding:16px 20px;max-width:1500px;margin:0 auto}
+  .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .kpi .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  .kpi .val{font-size:30px;font-weight:700;margin-top:4px}
+  .kpi .note{color:var(--muted);font-size:12px;margin-top:2px}
+  .kpi.big{grid-column:span 2}
+  .bar{height:10px;background:var(--none);border-radius:6px;overflow:hidden;display:flex;margin-top:10px}
+  .bar span{display:block;height:100%}
+  .grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  @media (max-width:1000px){.grid2{grid-template-columns:1fr}.kpi.big{grid-column:span 1}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
+  .panel h2{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .panel h2 small{color:var(--muted);font-weight:400;font-size:12px}
+  .halls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .hall{background:var(--panel2);border:2px solid transparent;border-radius:10px;padding:12px;cursor:pointer}
+  .hall.active{border-color:var(--blue)}
+  .hall .t{display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+  .hall .t span{color:var(--muted);font-weight:400;font-size:13px}
+  .hall .pct{font-size:26px;font-weight:700;margin-top:6px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+  .tab.active{background:var(--blue);border-color:var(--blue)}
+  .hacmap{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+  .hacmap .half{grid-column:1/-1;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+  .hac{border-radius:8px;padding:8px 4px;text-align:center;cursor:pointer;border:2px solid transparent;min-height:58px}
+  .hac.sel{border-color:#fff}
+  .hac .n{font-weight:700;font-size:13px}
+  .hac .c{font-size:11px;opacity:.9}
+  .hac .k{font-size:10px;opacity:.75}
+  @media (max-width:700px){.hacmap{grid-template-columns:repeat(6,1fr)}}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+  .rows{display:grid;gap:10px}
+  .rowcard{background:var(--panel2);border-radius:8px;padding:10px}
+  .rowcard .rt{font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+  .rowcard .rt span{color:var(--muted);font-weight:400;font-size:12px}
+  .sw{display:flex;flex-wrap:wrap;gap:4px}
+  .s{font-size:11px;padding:4px 6px;border-radius:5px;background:var(--none);color:#cfd8e1;cursor:pointer;min-width:38px;text-align:center}
+  .s.done{background:var(--done);color:#062b14}
+  .s.l3{background:var(--l3);color:#3a2502}
+  .s.l4{background:var(--l4);color:#fff}
+  .s.def{outline:2px solid var(--red)}
+  .techs table,.list table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}
+  th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  td.num,th.num{text-align:right}
+  .list{overflow-x:auto}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .pill.done{background:var(--done);color:#062b14}.pill.l3{background:var(--l3);color:#3a2502}.pill.l4{background:var(--l4)}
+  a{color:#7cb6ff;text-decoration:none} a:hover{text-decoration:underline}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input[type=search]{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:7px 10px;border-radius:8px;min-width:220px;font-size:13px}
+  .chart{display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:10px}
+  .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:24px}
+  .chart .b{width:100%;background:var(--done);border-radius:4px 4px 0 0;min-height:2px}
+  .chart .v{font-size:11px;margin-bottom:3px}
+  .chart .d{font-size:10px;color:var(--muted);margin-top:4px}
+  .empty{color:var(--muted);padding:10px 0}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+  .modal.show{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:520px;width:100%;padding:16px}
+  .modal .box h3{margin:0 0 10px}
+  .kv{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;font-size:13px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .close{float:right;cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+  footer{color:var(--muted);font-size:11px;text-align:center;padding:16px}
+  .logo{background:#fff;border-radius:10px;padding:6px 10px;display:flex;align-items:center;flex:none}
+  .logo img{height:40px;width:auto;display:block}
+  .brand{display:flex;align-items:center;gap:14px}
+  @media (max-width:600px){.logo img{height:30px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo"><img src="curtis_logo.png" alt="Curtis Power Solutions"></span><div>
+    <a href="index.html" style="color:#8da0b3;font-size:12px">&larr; All buildings</a>
+    <h1>CB4 ATS Commissioning</h1>
+    <div class="sub">TeraWulf Lake Mariner Data Center &middot; Curtis Power Solutions</div>
+  </div></div>
+  <div class="stamp">Data as of <b id="asof">...</b><br><span id="refresh">auto-refresh every 5 min</span></div>
+</header>
+
+<main>
+  <section class="hero" id="hero"></section>
+
+  <section class="panel">
+    <h2>Data halls <small>Tap a hall to see its HACs</small></h2>
+    <div class="halls" id="halls"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2><span id="hacTitle">HAC map</span>
+        <span class="tabs" id="dhTabs"></span></h2>
+      <div class="hacmap" id="hacmap"></div>
+      <div class="legend">
+        <span><i style="background:var(--done)"></i>Complete (L3 + L4)</span>
+        <span><i style="background:var(--l3)"></i>L3 only</span>
+        <span><i style="background:var(--l4)"></i>L4 only</span>
+        <span><i style="background:var(--none)"></i>Not started</span>
+      </div>
+      <div id="rowsWrap" style="margin-top:14px"></div>
+    </section>
+
+    <div>
+      <section class="panel techs">
+        <h2>Technicians <small id="techNote"></small></h2>
+        <div id="techs"></div>
+      </section>
+      <section class="panel">
+        <h2>Completed per day <small>L3 + L4, Eastern</small></h2>
+        <div class="chart" id="chart"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel list">
+    <h2>Every recorded switch
+      <span class="controls">
+        <input type="search" id="q" placeholder="Search ID, serial, tech...">
+        <span class="tabs" id="stTabs"></span>
+      </span>
+    </h2>
+    <div id="list"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="mbox"></div></div>
+<footer>Source: ATS Commissioning Tracker (SharePoint), merged every 15 min. Switch list per DLB CxAlloy IDs, 2,142 ATS.</footer>
+
+<script>
+// ---------- DLB switch list (rule matches CB4_DLB_ATS_IDs_all_halls.csv exactly) ----------
+// Row R (1-24), position 1-9 = top (HAC ceil(R/2), STS R); 10-18 = bottom (HAC 12+ceil(R/2), STS R+24).
+// 100A HACs have two switches per position (-1/-2). DH3 and DH4 are all 200A per DLB.
+var DOUBLED = { 1:[1,2,3,4,5,6,7,8,9,10,11,12,15], 2:[1,2,4,5,6,7,8,9,10,11], 3:[], 4:[] };
+var TARGET_DATE = '2026-12-18';
+var ALL = [], BYID = {};
+(function build(){
+  for (var dh=1; dh<=4; dh++){
+    for (var r=1; r<=24; r++){
+      for (var p=1; p<=18; p++){
+        var hac = p<=9 ? Math.ceil(r/2) : 12+Math.ceil(r/2);
+        var sts = p<=9 ? r : r+24;
+        var base = 'ATS-BUS'+dh+'-R'+pad(r)+'-'+pad(p);
+        var dbl = DOUBLED[dh].indexOf(hac) >= 0;
+        var sides = dbl ? ['1','2'] : [''];
+        for (var k=0;k<sides.length;k++){
+          var id = base + (sides[k] ? '-'+sides[k] : '');
+          var o = {id:id, dh:dh, hac:hac, sts:sts, r:r, pos:p, side:sides[k], amp: dbl?'100A':'200A', rec:null};
+          ALL.push(o); BYID[id]=o;
+        }
+      }
+    }
+  }
+})();
+function pad(n){return (n<10?'0':'')+n}
+
+// ---------- state ----------
+var selDH = 3, selHAC = null, stFilter = 'all';
+var extras = []; // CB4 rows in tracker whose ID is not on the DLB list (should be none)
+
+function status(o){
+  if(!o.rec) return 'none';
+  var a = !!o.rec.L3_Date, b = !!o.rec.L4_PDF || !!o.rec.L4_TransferTime;
+  if(a && b) return 'done';
+  if(a) return 'l3';
+  if(b) return 'l4';
+  return 'none';
+}
+function url(x){ return x && (x.Url || x) || '' }
+function et(iso, withTime){
+  if(!iso) return '';
+  var d = new Date(iso);
+  var opt = withTime ? {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}
+                     : {month:'numeric',day:'numeric',timeZone:'America/New_York'};
+  return d.toLocaleString('en-US', opt);
+}
+function etDay(iso){ // YYYY-MM-DD in Eastern
+  var d = new Date(iso);
+  var s = d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  return s;
+}
+function fmt(n){ return n.toLocaleString('en-US') }
+
+function load(data){
+  for (var i=0;i<ALL.length;i++) ALL[i].rec=null;
+  extras = [];
+  var latest = 0;
+  for (var j=0;j<data.length;j++){
+    var r = data[j], id = String(r.LocationID||'');
+    if (id.indexOf('ATS-BUS')!==0) continue;           // old DH1/DH2 job rows: not CB4
+    var o = BYID[id];
+    if (o) o.rec = r; else extras.push(r);
+    var t = Date.parse(r.L3_Date||'')||0; if(t>latest) latest=t;
+  }
+  document.getElementById('asof').textContent = latest ? 'last test '+et(new Date(latest).toISOString(), true) : 'no CB4 data yet';
+  render();
+}
+
+// ---------- render ----------
+function render(){ renderHero(); renderHalls(); renderTabs(); renderHACs(); renderRows(); renderTechs(); renderChart(); renderList(); }
+
+function counts(arr){
+  var c={done:0,l3:0,l4:0,none:0};
+  for (var i=0;i<arr.length;i++) c[status(arr[i])]++;
+  c.total = arr.length; return c;
+}
+function barHTML(c){
+  function w(n){return (c.total? n/c.total*100:0)+'%'}
+  return '<div class="bar"><span style="width:'+w(c.done)+';background:var(--done)"></span><span style="width:'+w(c.l3)+';background:var(--l3)"></span><span style="width:'+w(c.l4)+';background:var(--l4)"></span></div>';
+}
+
+function dailyDone(){
+  var by = {};
+  for (var i=0;i<ALL.length;i++){ var o=ALL[i]; if(status(o)==='done'){ var d=etDay(o.rec.L3_Date); by[d]=(by[d]||0)+1; } }
+  return by;
+}
+
+function renderHero(){
+  var c = counts(ALL);
+  var pct = c.total ? (c.done/c.total*100) : 0;
+  var today = new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  var by = dailyDone(), days = Object.keys(by).sort();
+  var todayN = by[today]||0;
+  var rate = 0;
+  if (days.length){ var last = days.slice(-3); var s=0; for(var i=0;i<last.length;i++) s+=by[last[i]]; rate = s/last.length; }
+  var remaining = c.total - c.done;
+  var proj = '--', projNote = 'needs a full day of data';
+  if (rate > 0){
+    var daysLeft = Math.ceil(remaining / rate);
+    var d = new Date(today+'T12:00:00'); d.setDate(d.getDate() + daysLeft);
+    proj = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    var tgt = new Date(TARGET_DATE+'T12:00:00');
+    var tdays = Math.max(1, Math.round((tgt - new Date(today+'T12:00:00'))/86400000)+1);
+    var need = Math.ceil(remaining / tdays);
+    projNote = (d <= tgt ? 'on pace for 12/18' : 'behind 12/18') + ' &middot; need '+fmt(need)+'/day';
+  }
+  document.getElementById('hero').innerHTML =
+    '<div class="kpi big"><div class="lbl">CB4 complete</div><div class="val">'+fmt(c.done)+' <span style="font-size:18px;color:var(--muted)">/ '+fmt(c.total)+'</span></div>'+
+      '<div class="note">'+pct.toFixed(1)+'% of all four halls</div>'+barHTML(c)+'</div>'+
+    '<div class="kpi"><div class="lbl">Done today</div><div class="val">'+fmt(todayN)+'</div><div class="note">Eastern time</div></div>'+
+    '<div class="kpi"><div class="lbl">Waiting on L4</div><div class="val" style="color:var(--l3)">'+fmt(c.l3)+'</div><div class="note">L3 passed, no L4 yet</div></div>'+
+    '<div class="kpi"><div class="lbl">Pace</div><div class="val">'+(rate?Math.round(rate):'--')+'</div><div class="note">per day, last '+Math.min(3,days.length)+' day(s)</div></div>'+
+    '<div class="kpi"><div class="lbl">Projected finish</div><div class="val">'+proj+'</div><div class="note">'+projNote+'</div></div>'+
+    (extras.length ? '<div class="kpi" style="border-color:var(--red)"><div class="lbl">Not on DLB list</div><div class="val" style="color:var(--red)">'+extras.length+'</div><div class="note">check these IDs</div></div>' : '');
+}
+
+function renderHalls(){
+  var h='';
+  for (var dh=1; dh<=4; dh++){
+    var arr = ALL.filter(function(o){return o.dh===dh});
+    var c = counts(arr);
+    h += '<div class="hall'+(dh===selDH?' active':'')+'" onclick="pickDH('+dh+')">'+
+      '<div class="t">DH'+dh+' <span>'+fmt(c.done)+' / '+fmt(c.total)+'</span></div>'+
+      '<div class="pct">'+(c.total?Math.round(c.done/c.total*100):0)+'%</div>'+barHTML(c)+
+      '<div class="note" style="color:var(--muted);font-size:12px;margin-top:6px">'+(c.l3? c.l3+' waiting on L4':'&nbsp;')+'</div></div>';
+  }
+  document.getElementById('halls').innerHTML = h;
+}
+function renderTabs(){
+  var h=''; for (var dh=1;dh<=4;dh++) h+='<span class="tab'+(dh===selDH?' active':'')+'" onclick="pickDH('+dh+')">DH'+dh+'</span>';
+  document.getElementById('dhTabs').innerHTML = h;
+  document.getElementById('hacTitle').textContent = 'DH'+selDH+' HAC map';
+}
+function pickDH(dh){ selDH=dh; selHAC=null; renderHalls(); renderTabs(); renderHACs(); renderRows(); }
+function pickHAC(h){ selHAC = (selHAC===h? null : h); renderHACs(); renderRows(); }
+
+function hacColor(c){
+  if (!c.total) return 'var(--none)';
+  if (c.done===c.total) return 'var(--done)';
+  var f = (c.done + c.l3*0.5)/c.total;
+  if (f===0) return 'var(--none)';
+  // blend from slate to green by completion
+  var g = Math.round(f*100);
+  return 'linear-gradient(0deg, rgba(34,197,94,.85) '+g+'%, #334252 '+g+'%)';
+}
+function renderHACs(){
+  var h='';
+  [['Top half (positions 01-09, STS 1-24)',1,12],['Bottom half (positions 10-18, STS 25-48)',13,24]].forEach(function(sec){
+    h+='<div class="half">'+sec[0]+'</div>';
+    for (var n=sec[1]; n<=sec[2]; n++){
+      var arr = ALL.filter(function(o){return o.dh===selDH && o.hac===n});
+      var c = counts(arr);
+      h+='<div class="hac'+(selHAC===n?' sel':'')+'" style="background:'+hacColor(c)+'" onclick="pickHAC('+n+')" title="HAC '+n+'">'+
+         '<div class="n">HAC '+n+'</div><div class="c">'+c.done+'/'+c.total+'</div><div class="k">'+arr[0].amp+(c.l3?' &middot; '+c.l3+' L3':'')+'</div></div>';
+    }
+  });
+  document.getElementById('hacmap').innerHTML = h;
+}
+function renderRows(){
+  var wrap = document.getElementById('rowsWrap');
+  if (selHAC===null){ wrap.innerHTML = '<div class="empty">Tap a HAC to see every switch in it.</div>'; return; }
+  var arr = ALL.filter(function(o){return o.dh===selDH && o.hac===selHAC});
+  var stsList = []; arr.forEach(function(o){ if(stsList.indexOf(o.sts)<0) stsList.push(o.sts) });
+  var h='<div class="rows">';
+  stsList.forEach(function(sts){
+    var sw = arr.filter(function(o){return o.sts===sts});
+    var c = counts(sw);
+    h+='<div class="rowcard"><div class="rt">DH'+selDH+' &middot; HAC '+selHAC+' &middot; STS '+sts+' <span>DLB R'+pad(sw[0].r)+' &middot; '+c.done+'/'+c.total+' complete</span></div><div class="sw">';
+    sw.forEach(function(o){
+      var lab = pad(o.pos)+(o.side?'-'+o.side:'');
+      h+='<span class="s '+status(o)+'" title="'+o.id+'" onclick="showSw(\''+o.id+'\')">'+lab+'</span>';
+    });
+    h+='</div></div>';
+  });
+  wrap.innerHTML = h+'</div>';
+}
+
+function renderTechs(){
+  var t = {}, today = new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  ALL.forEach(function(o){
+    if(!o.rec) return; var n = o.rec.TechName || 'Unknown';
+    t[n] = t[n] || {done:0,l3:0,today:0,tt:[]};
+    var s = status(o);
+    if (s==='done'){ t[n].done++; if (etDay(o.rec.L3_Date)===today) t[n].today++; }
+    if (s==='l3') t[n].l3++;
+    if (o.rec.L4_TransferTime) t[n].tt.push(+o.rec.L4_TransferTime);
+  });
+  var names = Object.keys(t).sort(function(a,b){return t[b].done-t[a].done});
+  if (!names.length){ document.getElementById('techs').innerHTML='<div class="empty">No CB4 records yet.</div>'; return; }
+  var h='<table><tr><th>Tech</th><th class="num">Today</th><th class="num">Total</th><th class="num">Need L4</th><th class="num">Avg xfer</th></tr>';
+  names.forEach(function(n){
+    var x=t[n], avg = x.tt.length ? (x.tt.reduce(function(a,b){return a+b},0)/x.tt.length).toFixed(1)+'s' : '';
+    h+='<tr><td>'+n+'</td><td class="num">'+x.today+'</td><td class="num"><b>'+x.done+'</b></td><td class="num" style="color:'+(x.l3?'var(--l3)':'inherit')+'">'+(x.l3||'')+'</td><td class="num">'+avg+'</td></tr>';
+  });
+  document.getElementById('techs').innerHTML = h+'</table>';
+}
+
+function renderChart(){
+  var by = dailyDone(), days = Object.keys(by).sort().slice(-14);
+  if (!days.length){ document.getElementById('chart').innerHTML='<div class="empty">No completions yet.</div>'; return; }
+  var max = Math.max.apply(null, days.map(function(d){return by[d]}));
+  document.getElementById('chart').innerHTML = days.map(function(d){
+    var p = d.split('-');
+    return '<div class="col"><div class="v">'+by[d]+'</div><div class="b" style="height:'+(by[d]/max*100)+'%"></div><div class="d">'+(+p[1])+'/'+(+p[2])+'</div></div>';
+  }).join('');
+}
+
+function renderStTabs(){
+  var opts=[['all','All recorded'],['done','Complete'],['l3','L3 only'],['l4','L4 only']];
+  document.getElementById('stTabs').innerHTML = opts.map(function(o){
+    return '<span class="tab'+(stFilter===o[0]?' active':'')+'" onclick="stFilter=\''+o[0]+'\';renderList()">'+o[1]+'</span>'}).join('');
+}
+function renderList(){
+  renderStTabs();
+  var q = (document.getElementById('q').value||'').trim().toUpperCase();
+  var rows = ALL.filter(function(o){
+    if(!o.rec) return false;
+    var s=status(o); if (stFilter!=='all' && s!==stFilter) return false;
+    if (!q) return true;
+    return (o.id+' '+(o.rec.SerialNumber||'')+' '+(o.rec.TechName||'')+' DH'+o.dh+' HAC'+o.hac).toUpperCase().indexOf(q)>=0;
+  }).sort(function(a,b){ return (Date.parse(b.rec.L3_Date)||0)-(Date.parse(a.rec.L3_Date)||0) });
+  if(!rows.length){ document.getElementById('list').innerHTML='<div class="empty">Nothing matches.</div>'; return; }
+  var h='<table><tr><th>DLB ID</th><th>Hall / HAC / STS</th><th>Status</th><th>Tech</th><th>Serial</th><th>L3 tested (ET)</th><th class="num">Xfer</th><th>PDFs</th></tr>';
+  rows.slice(0,500).forEach(function(o){
+    var s=status(o), r=o.rec;
+    var lab = {done:'Complete',l3:'L3 only',l4:'L4 only'}[s];
+    var l3=url(r.L3_PDF), l4=url(r.L4_PDF);
+    h+='<tr><td><a href="javascript:showSw(\''+o.id+'\')">'+o.id+'</a></td><td>DH'+o.dh+' / '+o.hac+' / '+o.sts+'</td><td><span class="pill '+s+'">'+lab+'</span></td><td>'+(r.TechName||'')+'</td><td>'+(r.SerialNumber||'')+'</td><td>'+et(r.L3_Date,true)+'</td><td class="num">'+(r.L4_TransferTime?r.L4_TransferTime+'s':'')+'</td><td>'+(l3?'<a target="_blank" href="'+l3+'">L3</a> ':'')+(l4?'<a target="_blank" href="'+l4+'">L4</a>':'')+'</td></tr>';
+  });
+  if (rows.length>500) h+='<tr><td colspan="8" class="empty">Showing newest 500 of '+fmt(rows.length)+'. Search to narrow.</td></tr>';
+  document.getElementById('list').innerHTML = h+'</table>';
+}
+
+function showSw(id){
+  var o = BYID[id]; if(!o) return;
+  var r = o.rec || {}, s=status(o);
+  var lab = {done:'Complete',l3:'L3 only (needs L4)',l4:'L4 only (needs L3)',none:'Not started'}[s];
+  var l3=url(r.L3_PDF), l4=url(r.L4_PDF);
+  document.getElementById('mbox').innerHTML = '<span class="close" onclick="closeModal()">&times;</span><h3>'+id+'</h3><div class="kv">'+
+    '<div>Location</div><div>CB4 DH'+o.dh+' &middot; HAC '+o.hac+' &middot; STS '+o.sts+' &middot; '+o.amp+'</div>'+
+    '<div>Status</div><div><b>'+lab+'</b></div>'+
+    (o.rec ? '<div>Tech</div><div>'+(r.TechName||'')+'</div><div>Serial</div><div>'+(r.SerialNumber||'')+'</div><div>Software</div><div>'+(r.SoftwareVersion||'')+'</div>'+
+    '<div>L3 tested</div><div>'+et(r.L3_Date,true)+'</div><div>Transfer time</div><div>'+(r.L4_TransferTime?r.L4_TransferTime+' s':'')+'</div>'+
+    '<div>PDFs</div><div>'+(l3?'<a target="_blank" href="'+l3+'">L3 PDF</a> ':'')+(l4?' <a target="_blank" href="'+l4+'">L4 PDF</a>':'')+'</div>' : '')+
+    '</div>';
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('show') }
+document.getElementById('q').addEventListener('input', renderList);
+
+// ---------- data: reload records.js every 5 min without a page reload ----------
+function fetchRecords(){
+  var s = document.createElement('script');
+  s.src = 'records.js?t=' + Date.now();
+  s.onload = function(){ try{ load(window.RECORDS||[]) }catch(e){ console.error(e) } s.remove(); };
+  s.onerror = function(){ document.getElementById('refresh').textContent = 'refresh failed, retrying'; s.remove(); };
+  document.head.appendChild(s);
+}
+fetchRecords();
+setInterval(fetchRecords, 5*60*1000);
+</script>
+</body>
+</html>
