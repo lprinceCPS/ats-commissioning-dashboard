@@ -83,6 +83,15 @@
   .kv{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;font-size:13px}
   .kv div:nth-child(odd){color:var(--muted)}
   .close{float:right;cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+  .defgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+  .defgrid .kpi{padding:10px}.defgrid .kpi .val{font-size:24px}
+  .def2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media (max-width:800px){.def2{grid-template-columns:1fr}}
+  .def2 table{width:100%;border-collapse:collapse}
+  .pill.ns{background:#64748b;color:#fff}.pill.ip{background:var(--blue);color:#fff}.pill.wv{background:var(--l3);color:#3a2502}
+  .pill.cp{background:var(--done);color:#062b14}.pill.cx{background:#334252;color:#cfd8e1}
+  td.prob{white-space:normal;min-width:220px;max-width:420px}
+  .hac .d{display:inline-block;font-size:10px;font-weight:700;background:var(--red);color:#fff;border-radius:4px;padding:0 4px;margin-top:2px}
   footer{color:var(--muted);font-size:11px;text-align:center;padding:16px}
   .logo{background:#fff;border-radius:10px;padding:6px 10px;display:flex;align-items:center;flex:none}
   .logo img{height:40px;width:auto;display:block}
@@ -115,6 +124,7 @@
       <div class="hacmap" id="hacmap"></div>
       <div class="legend">
         <span><i style="background:var(--done)"></i>Complete (L3 + L4)</span>
+        <span><i style="background:transparent;outline:2px solid var(--red)"></i>Open deficiency</span>
         <span><i style="background:var(--l3)"></i>L3 only</span>
         <span><i style="background:var(--l4)"></i>L4 only</span>
         <span><i style="background:var(--none)"></i>Not started</span>
@@ -143,10 +153,22 @@
     </h2>
     <div id="list"></div>
   </section>
+
+  <section class="panel list" id="defPanel">
+    <h2>Deficiencies <small id="defAsof">loading...</small>
+      <span class="controls">
+        <input type="search" id="dq" placeholder="Search ID, problem, tech...">
+        <span class="tabs" id="dTabs"></span>
+      </span>
+    </h2>
+    <div class="defgrid" id="defKpis"></div>
+    <div class="def2"><div id="defCause"></div><div id="defOwner"></div></div>
+    <div id="defList"></div>
+  </section>
 </main>
 
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="mbox"></div></div>
-<footer>Source: ATS Commissioning Tracker (SharePoint), merged every 15 min. Switch list per DLB CxAlloy IDs, 2,142 ATS.</footer>
+<footer>Source: ATS Commissioning Tracker and CB4 Deficiencies lists (SharePoint), merged every 15 min; deficiency status follows Wrike. Switch list per DLB CxAlloy IDs, 2,142 ATS.</footer>
 
 <script>
 // ---------- DLB switch list (rule matches CB4_DLB_ATS_IDs_all_halls.csv exactly) ----------
@@ -217,8 +239,70 @@ function load(data){
   render();
 }
 
+// ---------- deficiencies (deficiencies.js from the CB4 Deficiencies list) ----------
+var DEFS = [], DEFBY = {}, dFilter = 'open';
+var DSTAT = ['Not Started','In Progress','Waiting on Vendor','Completed','Cancelled'];
+var DCLS = {'Not Started':'ns','In Progress':'ip','Waiting on Vendor':'wv','Completed':'cp','Cancelled':'cx'};
+function val(x){ return x && typeof x==='object' ? (x.Value || x.Url || '') : (x || '') }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}) }
+function dStatus(d){ return val(d.Status) || 'Not Started' }
+function dOpen(d){ var s=dStatus(d); return s!=='Completed' && s!=='Cancelled' }
+function loadDefs(obj){
+  DEFS = (obj && obj.items) || []; DEFBY = {};
+  DEFS.forEach(function(d){ var id=String(d.Title||''); if(dOpen(d)) DEFBY[id]=d; else if(!DEFBY[id]) DEFBY[id]=d; });
+  var up = obj && obj.updated ? String(obj.updated).replace(/(\.\d{3})\d+/,'$1') : '';
+  document.getElementById('defAsof').textContent = up ? 'updated '+et(up,true)+' ET' : '';
+  render();
+}
+function hasOpenDef(id){ var d=DEFBY[id]; return !!(d && dOpen(d)) }
+
+function renderDefs(){
+  var open = DEFS.filter(dOpen);
+  var c = {}; DSTAT.forEach(function(s){c[s]=0}); DEFS.forEach(function(d){ c[dStatus(d)]=(c[dStatus(d)]||0)+1 });
+  var k = '<div class="kpi" style="border-color:var(--red)"><div class="lbl">Open</div><div class="val" style="color:var(--red)">'+open.length+'</div><div class="note">of '+DEFS.length+' logged</div></div>';
+  DSTAT.forEach(function(s){ k+='<div class="kpi"><div class="lbl">'+s+'</div><div class="val">'+(c[s]||0)+'</div></div>' });
+  document.getElementById('defKpis').innerHTML = k;
+
+  function tally(field, label, extra){
+    var t={}; open.forEach(function(d){ var v=val(d[field])||'Not set'; t[v]=(t[v]||0)+1 });
+    var keys=Object.keys(t).sort(function(a,b){return t[b]-t[a]});
+    var h='<table><tr><th>'+label+' (open)</th><th class="num">Count</th></tr>';
+    if(!keys.length) h+='<tr><td colspan="2" class="empty">None open.</td></tr>';
+    keys.forEach(function(x){ h+='<tr><td>'+esc(x)+'</td><td class="num"><b>'+t[x]+'</b></td></tr>' });
+    return h+'</table>';
+  }
+  document.getElementById('defCause').innerHTML = tally('Cause','Cause');
+  // Owner: CPS / Outside, with the named outside party when given
+  open.forEach(function(d){ d._own = val(d.Owner) ? val(d.Owner)+(d.OwnerName?' ('+d.OwnerName+')':'') : '' });
+  document.getElementById('defOwner').innerHTML = tally('_own','Owner');
+
+  var opts=[['open','Open'],['all','All'],['closed','Closed']];
+  document.getElementById('dTabs').innerHTML = opts.map(function(o){
+    return '<span class="tab'+(dFilter===o[0]?' active':'')+'" onclick="dFilter=\''+o[0]+'\';renderDefs()">'+o[1]+'</span>'}).join('');
+  var q=(document.getElementById('dq').value||'').trim().toUpperCase();
+  var rows = DEFS.filter(function(d){
+    if (dFilter==='open' && !dOpen(d)) return false;
+    if (dFilter==='closed' && dOpen(d)) return false;
+    if (!q) return true;
+    return [d.Title,d.Problem,d.FoundBy,val(d.Cause),dStatus(d),val(d.Owner),d.OwnerName,d.Serial].join(' ').toUpperCase().indexOf(q)>=0;
+  }).sort(function(a,b){ return (Date.parse(b.FoundDate)||0)-(Date.parse(a.FoundDate)||0) });
+  if(!rows.length){ document.getElementById('defList').innerHTML='<div class="empty">Nothing matches.</div>'; return; }
+  var h='<table><tr><th>DLB ID</th><th>Hall / HAC / STS</th><th>Status</th><th>Cause</th><th>Owner</th><th>S1 / S2</th><th>Found (ET)</th><th>Found by</th><th>Problem</th><th>Wrike</th></tr>';
+  rows.forEach(function(d){
+    var s=dStatus(d), o=BYID[d.Title], w=val(d.WrikeLink), p=String(d.Problem||'');
+    var loc = o ? 'DH'+o.dh+' / '+o.hac+' / '+o.sts : esc([d.Hall,d.HAC,d.STS].filter(Boolean).join(' / '));
+    h+='<tr><td>'+(o?'<a href="javascript:showSw(\''+o.id+'\')">'+esc(d.Title)+'</a>':esc(d.Title))+'</td><td>'+loc+'</td>'+
+      '<td><span class="pill '+(DCLS[s]||'ns')+'">'+esc(s)+'</span></td><td>'+esc(val(d.Cause))+'</td>'+
+      '<td>'+esc(val(d.Owner))+(d.OwnerName?' <span style="color:var(--muted)">'+esc(d.OwnerName)+'</span>':'')+'</td>'+
+      '<td>'+esc(val(d.Source1)||'-')+' / '+esc(val(d.Source2)||'-')+'</td><td>'+et(d.FoundDate,true)+'</td><td>'+esc(d.FoundBy)+'</td>'+
+      '<td class="prob" title="'+esc(p)+'">'+esc(p.length>160?p.slice(0,160)+'...':p)+'</td>'+
+      '<td>'+(w?'<a target="_blank" href="'+esc(w)+'">Task</a>':'')+'</td></tr>';
+  });
+  document.getElementById('defList').innerHTML = h+'</table>';
+}
+
 // ---------- render ----------
-function render(){ renderHero(); renderHalls(); renderTabs(); renderHACs(); renderRows(); renderTechs(); renderChart(); renderList(); }
+function render(){ renderHero(); renderHalls(); renderTabs(); renderHACs(); renderRows(); renderTechs(); renderChart(); renderList(); renderDefs(); }
 
 function counts(arr){
   var c={done:0,l3:0,l4:0,none:0};
@@ -262,6 +346,7 @@ function renderHero(){
     '<div class="kpi"><div class="lbl">Waiting on L4</div><div class="val" style="color:var(--l3)">'+fmt(c.l3)+'</div><div class="note">L3 passed, no L4 yet</div></div>'+
     '<div class="kpi"><div class="lbl">Pace</div><div class="val">'+(rate?Math.round(rate):'--')+'</div><div class="note">per day, last '+Math.min(3,days.length)+' day(s)</div></div>'+
     '<div class="kpi"><div class="lbl">Projected finish</div><div class="val">'+proj+'</div><div class="note">'+projNote+'</div></div>'+
+    '<div class="kpi" style="border-color:var(--red);cursor:pointer" onclick="document.getElementById(\'defPanel\').scrollIntoView({behavior:\'smooth\'})"><div class="lbl">Open deficiencies</div><div class="val" style="color:var(--red)">'+DEFS.filter(dOpen).length+'</div><div class="note">tap to see list</div></div>'+
     (extras.length ? '<div class="kpi" style="border-color:var(--red)"><div class="lbl">Not on DLB list</div><div class="val" style="color:var(--red)">'+extras.length+'</div><div class="note">check these IDs</div></div>' : '');
 }
 
@@ -300,9 +385,9 @@ function renderHACs(){
     h+='<div class="half">'+sec[0]+'</div>';
     for (var n=sec[1]; n<=sec[2]; n++){
       var arr = ALL.filter(function(o){return o.dh===selDH && o.hac===n});
-      var c = counts(arr);
+      var c = counts(arr), nd = arr.filter(function(o){return hasOpenDef(o.id)}).length;
       h+='<div class="hac'+(selHAC===n?' sel':'')+'" style="background:'+hacColor(c)+'" onclick="pickHAC('+n+')" title="HAC '+n+'">'+
-         '<div class="n">HAC '+n+'</div><div class="c">'+c.done+'/'+c.total+'</div><div class="k">'+arr[0].amp+(c.l3?' &middot; '+c.l3+' L3':'')+'</div></div>';
+         '<div class="n">HAC '+n+'</div><div class="c">'+c.done+'/'+c.total+'</div><div class="k">'+arr[0].amp+(c.l3?' &middot; '+c.l3+' L3':'')+'</div>'+(nd?'<div class="d">'+nd+' def</div>':'')+'</div>';
     }
   });
   document.getElementById('hacmap').innerHTML = h;
@@ -319,7 +404,7 @@ function renderRows(){
     h+='<div class="rowcard"><div class="rt">DH'+selDH+' &middot; HAC '+selHAC+' &middot; STS '+sts+' <span>DLB R'+pad(sw[0].r)+' &middot; '+c.done+'/'+c.total+' complete</span></div><div class="sw">';
     sw.forEach(function(o){
       var lab = pad(o.pos)+(o.side?'-'+o.side:'');
-      h+='<span class="s '+status(o)+'" title="'+o.id+'" onclick="showSw(\''+o.id+'\')">'+lab+'</span>';
+      h+='<span class="s '+status(o)+(hasOpenDef(o.id)?' def':'')+'" title="'+o.id+'" onclick="showSw(\''+o.id+'\')">'+lab+'</span>';
     });
     h+='</div></div>';
   });
@@ -393,6 +478,9 @@ function showSw(id){
     (o.rec ? '<div>Tech</div><div>'+(r.TechName||'')+'</div><div>Serial</div><div>'+(r.SerialNumber||'')+'</div><div>Software</div><div>'+(r.SoftwareVersion||'')+'</div>'+
     '<div>L3 tested</div><div>'+et(r.L3_Date,true)+'</div><div>Transfer time</div><div>'+(r.L4_TransferTime?r.L4_TransferTime+' s':'')+'</div>'+
     '<div>PDFs</div><div>'+(l3?'<a target="_blank" href="'+l3+'">L3 PDF</a> ':'')+(l4?' <a target="_blank" href="'+l4+'">L4 PDF</a>':'')+'</div>' : '')+
+    (DEFBY[id] ? '<div>Deficiency</div><div><span class="pill '+(DCLS[dStatus(DEFBY[id])]||'ns')+'">'+esc(dStatus(DEFBY[id]))+'</span> '+esc(val(DEFBY[id].Cause))+'</div>'+
+      '<div>Problem</div><div style="white-space:normal">'+esc(DEFBY[id].Problem)+'</div>'+
+      (val(DEFBY[id].WrikeLink)?'<div>Wrike</div><div><a target="_blank" href="'+esc(val(DEFBY[id].WrikeLink))+'">Open task</a></div>':'') : '')+
     '</div>';
   document.getElementById('modal').classList.add('show');
 }
@@ -407,8 +495,16 @@ function fetchRecords(){
   s.onerror = function(){ document.getElementById('refresh').textContent = 'refresh failed, retrying'; s.remove(); };
   document.head.appendChild(s);
 }
-fetchRecords();
-setInterval(fetchRecords, 5*60*1000);
+function fetchDefs(){
+  var s = document.createElement('script');
+  s.src = 'deficiencies.js?t=' + Date.now();
+  s.onload = function(){ try{ loadDefs(window.DEFICIENCIES) }catch(e){ console.error(e) } s.remove(); };
+  s.onerror = function(){ document.getElementById('defAsof').textContent = 'no deficiency data yet'; s.remove(); };
+  document.head.appendChild(s);
+}
+document.getElementById('dq').addEventListener('input', renderDefs);
+fetchRecords(); fetchDefs();
+setInterval(function(){ fetchRecords(); fetchDefs(); }, 5*60*1000);
 </script>
 </body>
 </html>
